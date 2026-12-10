@@ -4,12 +4,14 @@
 :root {
   --background: #{vars.$background-light};
   --foreground: #{vars.$foreground-light};
+  --accent: #{vars.$accent-light};
 }
 
 @include mixins.dark-mode {
   :root {
     --background: #{vars.$background-dark};
     --foreground: #{vars.$foreground-dark};
+    --accent: #{vars.$accent-dark};
   }
 }
 

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Encode_Sans } from "next/font/google";
 import "./globals.scss";
+import styles from "./layout.module.scss";
 import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import countries from "@/src/lib/leagues";
-import Link from 'next/link'
+import Link from "next/link";
+import LeagueMenuItem from "../components/league-menu-item";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -12,6 +14,11 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const encodeSans = Encode_Sans({
+  variable: "--font-encode-sans",
   subsets: ["latin"],
 });
 
@@ -27,26 +34,36 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <body className={`${geistSans.variable} ${geistMono.variable}`}>
-        <div>
-          <Link href="/">FLS</Link>
-          <div>
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} ${encodeSans.variable} ${styles.body}`}
+      >
+        <header className={styles.header}>
+          <Link href="/" className={styles.brand}>
+            FLS
+          </Link>
+          <div className={styles.menuWrapper}>
             <Menu>
-              <MenuButton>Menu</MenuButton>
-              <MenuItems>
-                {countries.map((country) => (
-                  country.leagues.map((league) => 
-                    <MenuItem key={league.name}>
-                      {/* <div>{league.name}</div> */}
-                      <Link href={`/${country.internalURL}/${league.shortcut}`}>{league.name}</Link>
+              <MenuButton className={styles.menuButton}>Menu</MenuButton>
+              <MenuItems className={styles.menuItems}>
+                {countries.map((country) =>
+                  country.leagues.map((league) => (
+                    <MenuItem
+                      key={league.name}
+                      as="div"
+                      className={styles.menuItem}
+                    >
+                      <LeagueMenuItem
+                        league={league}
+                        countryInternalURL={country.internalURL}
+                      />
                     </MenuItem>
-                  )
-                ))}
+                  ))
+                )}
               </MenuItems>
             </Menu>
           </div>
-        </div>
-        {children}
+        </header>
+        <main className={styles.main}>{children}</main>
       </body>
     </html>
   );
