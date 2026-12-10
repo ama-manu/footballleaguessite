@@ -1,0 +1,40 @@
+# One container per part (REBUILD-PLAN §12 + SETUP-PREREQUISITES §3.5).
+# sync and api share the backend image, differing only in command/env.
+services:
+  sync:
+    build: ./backend
+    command: ["sync"]
+    environment:
+      DATABASE_PATH: /data/leagues.db
+      SYNC_INTERVAL: "900"
+    volumes:
+      - league-data:/data
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    command: ["serve"]
+    environment:
+      DATABASE_PATH: /data/leagues.db
+      LISTEN_ADDR: "0.0.0.0:8080"
+    volumes:
+      # rw, NOT ro: WAL readers need write access to -shm/-wal files.
+      - league-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  league-data:
