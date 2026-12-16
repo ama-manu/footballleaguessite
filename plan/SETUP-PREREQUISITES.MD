@@ -308,9 +308,13 @@ All boxes checked = start M1 proper:
 - [x] `WEB_PORT` default free on the host at deploy time; `.env`/`.env.example` in place (§2.3, §3.2) — verified 2026-12-10 evening: ports 8080/8081/3000–3002 free; both files present with the exact §3.2 variable names
 - [x] §1 decisions confirmed (or overridden) by the project owner — defaults adopted; owner directive "go through prerequisites and implement it" (2026-12-10)
 - [x] `backend/` + `web/` skeleton committed on `remake-01` — commit `remake-01` skeleton (backend src + migrations + tests/fixtures + tests/goldens, web scaffold, compose, env example, gitignore, this doc)
-- [x] `cargo test` runs — 7/7 pass: season-boundary tests (Jul 31 / Aug 1 / Dec / Jan, §4.3) + config defaults/overrides
-- [x] `docker compose config` validates; `docker compose build` succeeds for backend — all three images (api/sync/web) build; stack brought up: api healthy (compose healthcheck), web serves SPA + proxies `/api/` → api, sync seeded all three leagues with the §3.3 exact values into the named volume
-- [x] Fixtures captured (§4.1) and goldens generated (§4.2) — 6 goldens (bl1/bl2/bl3 × 2025/2026) frozen from the ORIGINAL legacy `processData` (win=3/draw=1, incl. legacy quirks); verified by full independent Python recomputation from raw fixtures — exact match on every matchday table
+- [x] `cargo test` runs — 7/7 pass (10/10 after the 2026-12-16 review: + env-order regression test + two seeding tests): season-boundary tests (Jul 31 / Aug 1 / Dec / Jan, §4.3) + config defaults/overrides
+- [x] `docker compose config` validates; `docker compose build` succeeds for backend — all three images (api/sync/web) build; stack brought up: api healthy (compose healthcheck), web serves SPA + proxies `/api/` → api, sync seeded all three leagues into the named volume. **Correction
+  (2026-12-16 review):** the seed was NOT exact — the bl2 wordmark URL was
+  wrong and league `name`/`topLeague` were missing. Fixed (migration 0002 +
+  upsert seeding); now guarded by the `db::tests::seed_matches_plan_exactly`
+  test, which compares every field against API-CONNECTION §1
+- [x] Fixtures captured (§4.1) and goldens generated (§4.2); error cases added 2026-12-16: `currentgroup_unknown_404.json` (HTTP 404, RFC 9110 problem JSON) and `matchdata_unknown_2025.json` (unknown league -> HTTP 200 `[]`). Note: goldens' isComplete/isFinished depend on the capture date — see REBUILD-PLAN §5/§13 — 6 goldens (bl1/bl2/bl3 × 2025/2026) frozen from the ORIGINAL legacy `processData` (win=3/draw=1, incl. legacy quirks); verified by full independent Python recomputation from raw fixtures — exact match on every matchday table
 
 ---
 

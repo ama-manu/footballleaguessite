@@ -9,7 +9,7 @@ SQLite database via the named volume `league-data`:
 
 | Service | Role | Published port |
 |---------|------|----------------|
-| `sync`  | Pulls league data from OpenLigaDB and writes it to SQLite (every 15 min) | — |
+| `sync`  | Pulls league data from OpenLigaDB, computes the league tables and writes them to SQLite (running seasons every 15 min, finished ones daily) | — |
 | `api`   | Rust/Axum read API (`serve`); internal to the compose network only | — (internal `:8080`) |
 | `web`   | React frontend served by nginx; reverse-proxies `/api/` to `api` | `8080` (configurable) |
 
@@ -29,7 +29,8 @@ docker compose up --build -d
 Then open http://localhost:8080 (or `http://localhost:${WEB_PORT}`).
 
 The `web` container waits until the `api` passes its `/health` healthcheck
-before starting.
+before starting. The first sync of all seasons takes about a minute; until
+then the API answers 503 and the site shows a "not synchronised yet" notice.
 
 ### Useful commands
 
@@ -53,6 +54,18 @@ Environment variables (see `.env.example`, `.env` is gitignored):
 | `SYNC_INTERVAL` | `900` (seconds) | `sync` |
 | `LISTEN_ADDR` | `0.0.0.0:8080` | `api` |
 
-Note: only `WEB_PORT` is actually read by `docker-compose.yml`; the other
-values are set as defaults in the compose file and can be moved into `.env`
-when you need to override them.
+Note: `docker-compose.yml` currently reads only `WEB_PORT` from `.env`.
+`DATABASE_PATH`, `SYNC_INTERVAL` and `LISTEN_ADDR` are hard-coded in the
+compose file's `environment:` blocks, so changing them in `.env` has no effect
+on the stack. Edit `docker-compose.yml` instead. They do apply when you run the
+backend binary directly (`cargo run -- sync` / `serve`).
+
+### Local development without Docker
+
+Each command is long-running, so use one terminal per line:
+
+```bash
+cd backend && DATABASE_PATH=./dev.db cargo run -- sync                              # writer
+cd backend && DATABASE_PATH=./dev.db LISTEN_ADDR=127.0.0.1:8080 cargo run -- serve  # api
+cd web && npm run dev     # Vite proxies /api to 127.0.0.1:8080 (VITE_API_TARGET to override)
+```

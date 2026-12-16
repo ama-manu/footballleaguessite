@@ -178,3 +178,5 @@ Orchestrator, called per season (e.g. from `/[country]/[league]/page.tsx`):
 - `sortTable` mutates the array passed in; `calculatePositionChange` mutates entries in place.
 - The position-change logic never assigns a neutral value beyond the initial `null`; a team that drops and later re-enters keeps whatever state the merge left it with.
 - `config.size`, promotion/relegation and European-spot fields from `LeagueConfig` are NOT used in `processData` — they are consumed by the UI/routing layer only.
+- **Verified 2026-12-16 against live OpenLigaDB:** the "highest `resultOrderId`" goal source is the HALFTIME result in older seasons (bl1 2008/2012: Endergebnis has orderID 1, Halbzeit orderID 2; bl1 2003 and bl3 2008 use resultTypeID 0 for both). So the legacy goal columns are wrong for those seasons while the winner (by name "Endergebnis") is right. The rebuild uses the name only — see REBUILD-PLAN §5.
+- `checkAllPlayed`'s wall-clock rule marks the running season complete from January to July (`seasonStartYear < currentYear`). The rebuild replaces it with a data-based rule — see REBUILD-PLAN §5 fix #5.

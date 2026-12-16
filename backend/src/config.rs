@@ -3,6 +3,8 @@
 //! Env var names and defaults match the root `.env.example` exactly
 //! (SETUP-PREREQUISITES §3.2). Compose passes the same vars through.
 
+use std::collections::HashMap;
+
 #[derive(Debug, Clone)]
 pub struct Config {
     pub database_path: String,
@@ -16,14 +18,15 @@ impl Config {
         Self::from_map(vars.iter().map(|(k, v)| (k.as_str(), v.as_str())))
     }
 
-    fn from_map<'a>(mut vars: impl Iterator<Item = (&'a str, &'a str)>) -> Self {
-        let mut get = |key: &str| vars.find(|(k, _)| *k == key).map(|(_, v)| v.to_string());
+    /// Build from (key, value) pairs. Each key is looked up independently, so
+    /// the order of the pairs (e.g. the process environment) does not matter.
+    fn from_map<'a>(vars: impl Iterator<Item = (&'a str, &'a str)>) -> Self {
+        let vars: HashMap<&str, &str> = vars.collect();
+        let get = |key: &str| vars.get(key).map(|v| v.to_string());
 
         Self {
             database_path: get("DATABASE_PATH").unwrap_or_else(|| "/data/leagues.db".to_string()),
-            sync_interval_secs: parse_interval(
-                get("SYNC_INTERVAL").as_deref().map(|s| s.to_string()),
-            ),
+            sync_interval_secs: parse_interval(get("SYNC_INTERVAL")),
             listen_addr: get("LISTEN_ADDR").unwrap_or_else(|| "0.0.0.0:8080".to_string()),
         }
     }
@@ -56,6 +59,21 @@ mod tests {
             ("DATABASE_PATH", "/tmp/x.db"),
             ("SYNC_INTERVAL", "60"),
             ("LISTEN_ADDR", "127.0.0.1:9999"),
+        ]);
+        assert_eq!(c.database_path, "/tmp/x.db");
+        assert_eq!(c.sync_interval_secs, 60);
+        assert_eq!(c.listen_addr, "127.0.0.1:9999");
+    }
+
+    #[test]
+    fn lookup_is_independent_of_env_order() {
+        // Regression: a single shared iterator used to skip keys that appeared
+        // before an earlier-looked-up key.
+        let c = cfg(&[
+            ("LISTEN_ADDR", "127.0.0.1:9999"),
+            ("SYNC_INTERVAL", "60"),
+            ("UNRELATED", "x"),
+            ("DATABASE_PATH", "/tmp/x.db"),
         ]);
         assert_eq!(c.database_path, "/tmp/x.db");
         assert_eq!(c.sync_interval_secs, 60);

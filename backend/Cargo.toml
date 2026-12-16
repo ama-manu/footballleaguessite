@@ -6,11 +6,9 @@ description = "Backend for the football leagues site: sync worker + read-only JS
 
 [dependencies]
 axum = "0.8.9"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "signal", "sync"] }
 tower-http = { version = "0.6", features = ["trace"] }
 sqlx = { version = "0.9.1", features = ["sqlite", "runtime-tokio"] }
-# reqwest/chrono: unused until M2/M3 (sync worker fetch + season enumeration);
-# kept declared now so `cargo build` doesn't re-resolve later.
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -19,3 +17,6 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 chrono = "0.4"
 clap = { version = "4", features = ["derive"] }
+sha2 = "0.10"
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
