@@ -1,0 +1,121 @@
+@use '../styles/tokens' as *;
+
+.breadcrumb {
+  margin-bottom: $space-4;
+  font-size: $font-size-sm;
+  color: $c-text-muted;
+
+  a {
+    color: $c-brand;
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  margin-bottom: $space-6;
+}
+
+.logoTile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 4.5rem;
+  padding: $space-3 $space-4;
+  border-radius: $radius;
+  background: $c-logo-bg;
+  box-shadow: $shadow;
+
+  @include below($bp-sm) {
+    height: 3.5rem;
+    padding: $space-2 $space-3;
+  }
+}
+
+.logo {
+  height: 100%;
+  max-width: 10rem;
+  object-fit: contain;
+
+  @include below($bp-sm) {
+    max-width: 7rem;
+  }
+}
+
+.title {
+  font-size: $font-size-xl;
+  font-weight: 800;
+  line-height: 1.1;
+
+  @include below($bp-sm) {
+    font-size: $font-size-lg;
+  }
+}
+
+.subtitle {
+  margin-top: $space-1;
+  color: $c-text-muted;
+  font-size: $font-size-sm;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-3;
+  margin-bottom: $space-4;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+}
+
+.fieldLabel {
+  font-size: $font-size-xs;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $c-text-muted;
+}
+
+.select {
+  appearance: none;
+  min-width: 11rem;
+  padding: $space-2 2.25rem $space-2 $space-4;
+  border: 1px solid $c-border;
+  border-radius: $radius-pill;
+  background-color: $c-surface;
+  // chevron, drawn with two gradients so it follows currentColor-free theming
+  background-image:
+    linear-gradient(45deg, transparent 50%, $c-text-muted 50%),
+    linear-gradient(135deg, $c-text-muted 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.1rem) 55%,
+    calc(100% - 0.8rem) 55%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+  color: $c-text;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $c-text-muted;
+  }
+
+  &:focus-visible {
+    border-color: $c-focus;
+  }
+}

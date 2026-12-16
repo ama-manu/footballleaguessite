@@ -385,10 +385,14 @@ league/season/matchday.
 ## 7. Frontend
 
 - Vite + React + TypeScript.
-- No styling in M5: no SCSS from the old app, no design work. Plain
-  semantic HTML only (the Vite template's demo CSS gets removed). Styling is
-  a separate, later step with its own decisions (incl. whether to use SCSS
-  at all).
+- M5 shipped unstyled; styling added afterwards (2026-12-17, §13 fourth
+  review): SCSS modules (`*.module.scss`) plus shared tokens in
+  `web/src/styles/_tokens.scss` (SCSS variables pointing at CSS custom
+  properties defined in `global.scss`), so colours are reused everywhere and
+  dark mode follows `prefers-color-scheme` (no toggle). Look modelled on
+  bundesliga.com: dark header with red accent, white cards, small uppercase
+  column headers. No SCSS or styles from the old app.
+- UI language: German (Sp, S, U, N, Tore, +/-, Pkt, Saison, Spieltag).
 - League table: a NEW component written from scratch. The old table code
   (`nextjsdev:src/components/table.tsx`, TanStack-based) is NOT copied or
   ported. It must display the same data as the old table, in this column
@@ -402,8 +406,12 @@ league/season/matchday.
   - Everything else is the plain number/name from matchday_tables +
     season_teams.
   The old table did NOT display team icon (column commented out), form or
-  position change. The API still returns these (§3), so they can be added
-  to the new table later as a separate decision.
+  position change. Added on top (owner decision 2026-12-17): team logo
+  (empty placeholder if missing or the URL is dead), position-change arrow
+  (▲/▼/●, none on matchday 1) and zone markers — a coloured bar per row plus
+  a legend, sizes from the league config (ucl/uel/uecl/up/relup from the
+  top, down/reldown from the bottom, `web/src/zones.ts`). Zones use today's
+  config for every season. Form is NOT shown.
 - Default selection when opening a league page (same intent as the old
   `league.tsx`): newest season; if it has not started yet (isStarted =
   false, §5) and the previous season is complete, the previous season
@@ -436,9 +444,9 @@ Rust:
     mapping) is enough for the configured leagues; switch to an ICU collator
     crate only if goldens disagree.
 
-Web: react, react-dom, react-router, swr. No styling dependency (no sass)
-for now, no table library: the
-league table is a hand-written component (§7).
+Web: react, react-dom, react-router, swr; sass-embedded (dev, SCSS
+modules). No table library: the league table is a hand-written
+component (§7).
 
 Container images: `rust:slim` builder + `debian:trixie-slim` runtime
 (plain `debian:slim` is not a published tag) (sync & api —
@@ -692,3 +700,10 @@ the recommended option for 1 and 2):
    isFinished, isComplete, form last 5, position-change sign) with the
    hand-written name fold; no ICU collator needed.
 
+2026-12-17 — fourth review, frontend styling (owner decisions):
+
+1. **Styling:** SCSS modules with global tokens, look modelled on
+   bundesliga.com (§7, §8).
+2. **Table extras:** zone markers + legend, team logos, position-change
+   arrows. Form column not shown (§7).
+3. **German UI**, **dark mode follows the system setting** (§7).

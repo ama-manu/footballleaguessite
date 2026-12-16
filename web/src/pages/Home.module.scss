@@ -1,0 +1,78 @@
+@use '../styles/tokens' as *;
+
+.title {
+  margin-bottom: $space-6;
+  font-size: $font-size-xl;
+  font-weight: 800;
+}
+
+.country + .country {
+  margin-top: $space-8;
+}
+
+.countryName {
+  margin-bottom: $space-4;
+  font-size: $font-size-sm;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: $c-text-muted;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: $space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: $c-surface;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  text-decoration: none;
+  border-bottom: 4px solid transparent;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
+
+  &:hover {
+    transform: translateY(-2px);
+    border-bottom-color: $c-brand;
+  }
+}
+
+// League logos are dark-on-light SVGs: keep their tile white in dark mode too.
+.logoTile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  padding: $space-6;
+  background: $c-logo-bg;
+}
+
+.logo {
+  max-height: 100%;
+  width: auto;
+  object-fit: contain;
+}
+
+.cardName {
+  padding: $space-4 $space-4 $space-1;
+  font-size: $font-size-lg;
+  font-weight: 700;
+}
+
+.cardCta {
+  padding: 0 $space-4 $space-4;
+  font-size: $font-size-sm;
+  font-weight: 600;
+  color: $c-brand;
+}

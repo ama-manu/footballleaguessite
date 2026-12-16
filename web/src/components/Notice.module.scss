@@ -1,0 +1,29 @@
+@use '../styles/tokens' as *;
+
+.notice {
+  margin-bottom: $space-4;
+  padding: $space-3 $space-4;
+  border-radius: $radius;
+  border-left: 4px solid;
+  background: $c-surface;
+  font-size: $font-size-sm;
+}
+
+.info {
+  border-left-color: $c-text-muted;
+}
+
+.error {
+  border-left-color: $c-brand;
+}
+
+.warning {
+  border-left-color: $c-warning-border;
+  background: $c-warning-bg;
+}
+
+.loading {
+  padding: $space-8 0;
+  text-align: center;
+  color: $c-text-muted;
+}

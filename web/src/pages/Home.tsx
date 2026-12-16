@@ -2,17 +2,24 @@ import { Link } from 'react-router'
 import useSWR from 'swr'
 
 import type { Country, League } from '../api.ts'
-import { ErrorNotice } from '../components/ErrorNotice.tsx'
+import { ErrorNotice, Loading } from '../components/ErrorNotice.tsx'
+import styles from './Home.module.scss'
 
 function CountryLeagues({ country }: { country: Country }) {
   const { data, error } = useSWR<League[]>(`/api/leagues/${country.code}`)
   if (error) return <ErrorNotice error={error} />
-  if (!data) return <p>Loading…</p>
+  if (!data) return <Loading />
   return (
-    <ul>
+    <ul className={styles.grid}>
       {data.map((l) => (
         <li key={l.shortcut}>
-          <Link to={`/${country.code}/${l.shortcut}`}>{l.name}</Link>
+          <Link to={`/${country.code}/${l.shortcut}`} className={styles.card}>
+            <span className={styles.logoTile}>
+              <img src={l.logoUrl} alt="" className={styles.logo} />
+            </span>
+            <span className={styles.cardName}>{l.name}</span>
+            <span className={styles.cardCta}>Zur Tabelle →</span>
+          </Link>
         </li>
       ))}
     </ul>
@@ -22,16 +29,16 @@ function CountryLeagues({ country }: { country: Country }) {
 export function Home() {
   const { data, error } = useSWR<Country[]>('/api/countries')
   return (
-    <main>
-      <h1>Football Leagues</h1>
+    <>
+      <h1 className={styles.title}>Ligen</h1>
       {error && <ErrorNotice error={error} />}
-      {!data && !error && <p>Loading…</p>}
+      {!data && !error && <Loading />}
       {data?.map((c) => (
-        <section key={c.code}>
-          <h2>{c.name}</h2>
+        <section key={c.code} className={styles.country}>
+          <h2 className={styles.countryName}>{c.name}</h2>
           <CountryLeagues country={c} />
         </section>
       ))}
-    </main>
+    </>
   )
 }

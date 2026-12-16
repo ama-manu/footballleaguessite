@@ -1,46 +1,129 @@
-import type { TableRow } from '../api.ts'
+import { useState } from 'react'
 
-// League table (REBUILD-PLAN §7): written from scratch, unstyled, same
-// columns as the old table.
+import type { League, TableRow } from '../api.ts'
+import { activeZones, zoneFor, ZONE_LABELS } from '../zones.ts'
+import styles from './LeagueTable.module.scss'
+
+// League table (REBUILD-PLAN §7): written from scratch. Columns as the old
+// table, plus zone markers, team logos and position-change arrows (owner
+// decision 2026-12-17). Styling modelled on bundesliga.com's table.
 
 function formatDifference(diff: number): string {
   return diff > 0 ? `+${diff}` : String(diff)
 }
 
-export function LeagueTable({ rows, caption }: { rows: TableRow[]; caption?: string }) {
+function PositionChange({ change }: { change: number | null }) {
+  if (change === null) return <span className={styles.change} aria-hidden="true" />
+  if (change > 0)
+    return (
+      <span className={`${styles.change} ${styles.up}`} title={`${change} Platz/Plätze verbessert`}>
+        ▲<span className={styles.srOnly}>{change} Plätze verbessert</span>
+      </span>
+    )
+  if (change < 0)
+    return (
+      <span className={`${styles.change} ${styles.down}`} title={`${-change} Platz/Plätze verschlechtert`}>
+        ▼<span className={styles.srOnly}>{-change} Plätze verschlechtert</span>
+      </span>
+    )
   return (
-    <table>
-      {caption && <caption>{caption}</caption>}
-      <thead>
-        <tr>
-          <th scope="col" title="Position">#</th>
-          <th scope="col">Team</th>
-          <th scope="col" title="Matches played">Pl</th>
-          <th scope="col" title="Wins">W</th>
-          <th scope="col" title="Draws">D</th>
-          <th scope="col" title="Losses">L</th>
-          <th scope="col">Goals</th>
-          <th scope="col" title="Goal difference">Diff</th>
-          <th scope="col" title="Points">Pts</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.teamId}>
-            <td>{r.position}</td>
-            <th scope="row">{r.teamName}</th>
-            <td>{r.played}</td>
-            <td>{r.won}</td>
-            <td>{r.drawn}</td>
-            <td>{r.lost}</td>
-            <td>
-              {r.goalsFor}:{r.goalsAgainst}
-            </td>
-            <td>{formatDifference(r.goalDifference)}</td>
-            <td>{r.points}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <span className={`${styles.change} ${styles.same}`} title="Unverändert">
+      ●<span className={styles.srOnly}>unverändert</span>
+    </span>
+  )
+}
+
+// Icon URLs come straight from OpenLigaDB and some are dead links: fall back
+// to an empty placeholder instead of the browser's broken-image icon.
+function TeamLogo({ url }: { url: string | null }) {
+  const [failed, setFailed] = useState(false)
+  if (!url || failed) return <span className={styles.logo} aria-hidden="true" />
+  return <img className={styles.logo} src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+}
+
+export function LeagueTable({ rows, league, caption }: { rows: TableRow[]; league?: League; caption?: string }) {
+  const zones = league ? activeZones(league) : []
+  return (
+    <div className={styles.wrapper}>
+      <div className={styles.scroll}>
+        <table className={styles.table}>
+          {caption && <caption className={styles.caption}>{caption}</caption>}
+          <thead>
+            <tr>
+              <th scope="col" className={styles.pos} title="Platz">
+                #
+              </th>
+              <th scope="col" className={styles.team}>
+                Verein
+              </th>
+              <th scope="col" className={styles.num} title="Spiele">
+                Sp
+              </th>
+              <th scope="col" className={styles.num} title="Siege">
+                S
+              </th>
+              <th scope="col" className={styles.num} title="Unentschieden">
+                U
+              </th>
+              <th scope="col" className={styles.num} title="Niederlagen">
+                N
+              </th>
+              <th scope="col" className={styles.num} title="Tore">
+                Tore
+              </th>
+              <th scope="col" className={styles.num} title="Tordifferenz">
+                +/-
+              </th>
+              <th scope="col" className={`${styles.num} ${styles.points}`} title="Punkte">
+                Pkt
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const zone = league ? zoneFor(r.position, rows.length, league) : undefined
+              return (
+                <tr key={r.teamId} className={zone ? styles[`zone-${zone}`] : undefined}>
+                  <td className={styles.pos}>
+                    <span className={styles.posInner}>
+                      <span className={styles.posNumber}>{r.position}</span>
+                      <PositionChange change={r.positionChange} />
+                    </span>
+                  </td>
+                  <th scope="row" className={styles.team}>
+                    <span className={styles.teamInner}>
+                      <TeamLogo key={r.iconUrl} url={r.iconUrl} />
+                      <span className={styles.nameLong}>{r.teamName}</span>
+                      <span className={styles.nameShort} aria-hidden="true">
+                        {r.shortName ?? r.teamName}
+                      </span>
+                    </span>
+                  </th>
+                  <td className={styles.num}>{r.played}</td>
+                  <td className={styles.num}>{r.won}</td>
+                  <td className={styles.num}>{r.drawn}</td>
+                  <td className={styles.num}>{r.lost}</td>
+                  <td className={styles.num}>
+                    {r.goalsFor}:{r.goalsAgainst}
+                  </td>
+                  <td className={styles.num}>{formatDifference(r.goalDifference)}</td>
+                  <td className={`${styles.num} ${styles.points}`}>{r.points}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {zones.length > 0 && (
+        <ul className={styles.legend}>
+          {zones.map((z) => (
+            <li key={z} className={styles[`zone-${z}`]}>
+              <span className={styles.swatch} aria-hidden="true" />
+              {ZONE_LABELS[z]}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }

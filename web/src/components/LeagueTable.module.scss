@@ -1,0 +1,213 @@
+@use '../styles/tokens' as *;
+
+.wrapper {
+  background: $c-surface;
+  border-radius: $radius;
+  box-shadow: $shadow;
+  overflow: hidden;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: $font-size-md;
+
+  @include below($bp-sm) {
+    font-size: $font-size-sm;
+  }
+
+  thead th {
+    padding: $space-3 $space-2;
+    font-size: $font-size-xs;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $c-text-muted;
+    border-bottom: 2px solid $c-border;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid $c-border;
+    transition: background-color 0.12s;
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:hover {
+      background: $c-hover;
+    }
+  }
+
+  tbody td,
+  tbody th {
+    padding: $space-2;
+    height: 3.5rem;
+    white-space: nowrap;
+  }
+}
+
+.caption {
+  caption-side: top;
+  text-align: left;
+  padding: $space-4 $space-4 $space-2;
+  font-size: $font-size-sm;
+  color: $c-text-muted;
+}
+
+.num {
+  text-align: center;
+  min-width: 2.5rem;
+}
+
+.points {
+  font-weight: 700;
+  padding-right: $space-4 !important;
+}
+
+thead .points {
+  color: $c-text;
+}
+
+// --- position column with the zone marker -----------------------------------
+
+.pos {
+  position: relative;
+  width: 4.5rem;
+  padding-left: $space-4 !important;
+  text-align: left;
+}
+
+.posInner {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.posNumber {
+  min-width: 1.5rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+// Zone marker: coloured bar at the left edge of the row.
+tbody .pos::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: transparent;
+}
+
+@each $zone, $color in $zone-colors {
+  tr.zone-#{$zone} .pos::before,
+  li.zone-#{$zone} .swatch {
+    background: $color;
+  }
+}
+
+// --- position change --------------------------------------------------------
+
+.change {
+  display: inline-block;
+  width: 0.9rem;
+  font-size: 0.6rem;
+  text-align: center;
+}
+
+.up {
+  color: $c-up;
+}
+
+.down {
+  color: $c-down;
+}
+
+.same {
+  color: $c-text-muted;
+  font-size: 0.4rem;
+}
+
+// --- team column --------------------------------------------------------------
+
+.team {
+  text-align: left;
+  font-weight: 600;
+  width: 100%;
+}
+
+.teamInner {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+}
+
+.logo {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.nameShort {
+  display: none;
+}
+
+@include below($bp-sm) {
+  .nameLong {
+    display: none;
+  }
+
+  .nameShort {
+    display: inline;
+  }
+
+  .logo {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// --- legend ---------------------------------------------------------------------
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2 $space-6;
+  margin: 0;
+  padding: $space-4;
+  list-style: none;
+  border-top: 1px solid $c-border;
+  background: $c-surface-alt;
+  font-size: $font-size-xs;
+  color: $c-text-muted;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+  }
+}
+
+.swatch {
+  width: 4px;
+  height: 1rem;
+  border-radius: 2px;
+}

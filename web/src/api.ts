@@ -12,6 +12,16 @@ export interface League {
   topLeague: boolean
   size: number
   startYear: number
+  /** Table zone sizes (number of positions), from the league config. */
+  ucl: number
+  uel: number
+  uecl: number
+  up: number
+  relup: number
+  reldown: number
+  down: number
+  logoUrl: string
+  wordmarkUrl: string
 }
 
 export interface SeasonMeta {

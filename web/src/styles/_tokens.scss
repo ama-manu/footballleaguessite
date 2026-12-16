@@ -1,0 +1,66 @@
+// Shared design tokens. Every SCSS module pulls these in with
+//   @use '../styles/tokens' as *;
+//
+// Colours are CSS custom properties (defined in global.scss, light + dark via
+// prefers-color-scheme); the SCSS variables below only point at them, so a
+// module never hard-codes a colour and dark mode works everywhere for free.
+
+// --- colours -------------------------------------------------------------
+$c-brand: var(--c-brand);
+$c-brand-contrast: var(--c-brand-contrast);
+$c-bg: var(--c-bg);
+$c-surface: var(--c-surface);
+$c-surface-alt: var(--c-surface-alt);
+$c-header-bg: var(--c-header-bg);
+$c-header-fg: var(--c-header-fg);
+$c-text: var(--c-text);
+$c-text-muted: var(--c-text-muted);
+$c-border: var(--c-border);
+$c-hover: var(--c-hover);
+$c-focus: var(--c-focus);
+$c-up: var(--c-up);
+$c-down: var(--c-down);
+$c-warning-bg: var(--c-warning-bg);
+$c-warning-border: var(--c-warning-border);
+$c-logo-bg: var(--c-logo-bg); // league logos are dark-on-light, also in dark mode
+
+// Table zones (qualification / promotion / relegation).
+$zone-colors: (
+  ucl: var(--c-zone-ucl),
+  uel: var(--c-zone-uel),
+  uecl: var(--c-zone-uecl),
+  up: var(--c-zone-up),
+  relup: var(--c-zone-relup),
+  reldown: var(--c-zone-reldown),
+  down: var(--c-zone-down),
+);
+
+// --- typography ----------------------------------------------------------
+$font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+$font-size-xs: 0.75rem;
+$font-size-sm: 0.875rem;
+$font-size-md: 1rem;
+$font-size-lg: 1.25rem;
+$font-size-xl: 2rem;
+
+// --- spacing / shape -----------------------------------------------------
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
+$space-6: 1.5rem;
+$space-8: 2rem;
+$radius: 8px;
+$radius-pill: 999px;
+$shadow: 0 1px 3px rgb(0 0 0 / 0.08), 0 4px 16px rgb(0 0 0 / 0.04);
+$content-width: 1100px;
+
+// --- breakpoints ---------------------------------------------------------
+$bp-sm: 600px;
+$bp-md: 900px;
+
+@mixin below($bp) {
+  @media (max-width: ($bp - 1px)) {
+    @content;
+  }
+}
