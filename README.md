@@ -1,6 +1,7 @@
-Website to display football(soccer) leagues.
-
+Website to display football(soccer) leagues. Currently running on https://fls.tintolounge.de/.
 Complete remake with AI assisted coding.
+
+Old version is still running on https://football-leagues-site.netlify.app/ and the code is in the legacy branch.
 
 ## Running with Docker Compose
 
@@ -32,17 +33,6 @@ The `web` container waits until the `api` passes its `/health` healthcheck
 before starting. The first sync of all seasons takes about a minute; until
 then the API answers 503 and the site shows a "not synchronised yet" notice.
 
-### Useful commands
-
-```bash
-docker compose ps                 # container status + api health
-docker compose logs -f            # all logs
-docker compose logs -f sync       # just the data-sync worker
-docker compose down               # stop everything (data in the volume is kept)
-docker compose down -v            # stop AND delete the SQLite database
-docker compose up --build -d      # rebuild and restart after code changes
-```
-
 ### Configuration
 
 Environment variables (see `.env.example`, `.env` is gitignored):
@@ -59,13 +49,3 @@ Note: `docker-compose.yml` currently reads only `WEB_PORT` from `.env`.
 compose file's `environment:` blocks, so changing them in `.env` has no effect
 on the stack. Edit `docker-compose.yml` instead. They do apply when you run the
 backend binary directly (`cargo run -- sync` / `serve`).
-
-### Local development without Docker
-
-Each command is long-running, so use one terminal per line:
-
-```bash
-cd backend && DATABASE_PATH=./dev.db cargo run -- sync                              # writer
-cd backend && DATABASE_PATH=./dev.db LISTEN_ADDR=127.0.0.1:8080 cargo run -- serve  # api
-cd web && npm run dev     # Vite proxies /api to 127.0.0.1:8080 (VITE_API_TARGET to override)
-```
