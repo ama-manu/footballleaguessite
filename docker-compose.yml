@@ -1,25 +1,42 @@
 # One container per part (REBUILD-PLAN §12 + SETUP-PREREQUISITES §3.5).
 # sync and api share the backend image, differing only in command/env.
+
+# Default json-file driver never rotates; cap each container's logs.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Shared backend settings: one named image used by both sync and api.
+# NB: `<<:` merges shallowly — keep `environment` per service.
+x-backend: &backend
+  build: ./backend
+  image: footballleaguessite-backend
+  volumes:
+    # rw, NOT ro: WAL readers need write access to -shm/-wal files.
+    - league-data:/data
+  restart: unless-stopped
+  logging: *logging
+
 services:
   sync:
-    build: ./backend
+    <<: *backend
     command: ["sync"]
     environment:
       DATABASE_PATH: /data/leagues.db
       SYNC_INTERVAL: "900"
-    volumes:
-      - league-data:/data
-    restart: unless-stopped
 
   api:
-    build: ./backend
+    <<: *backend
     command: ["serve"]
     environment:
       DATABASE_PATH: /data/leagues.db
       LISTEN_ADDR: "0.0.0.0:8080"
-    volumes:
-      # rw, NOT ro: WAL readers need write access to -shm/-wal files.
-      - league-data:/data
+    depends_on:
+      # sync creates the DB and runs migrations; api is unhealthy until then.
+      sync:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
@@ -27,7 +44,6 @@ services:
       retries: 3
       start_period: 10s   # first checks right after start (Docker Engine 25+),
       start_interval: 2s  # so web doesn't wait a full 30s interval
-    restart: unless-stopped
 
   web:
     build: ./web
@@ -37,6 +53,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   league-data:
