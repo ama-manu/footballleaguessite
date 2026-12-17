@@ -17,6 +17,12 @@
   --c-text-muted: #6b6b6b;
   --c-border: #e3e3e3;
   --c-hover: #f5f5f5;
+  // table: wrapper (header + legend) matches the page background; body rows
+  // alternate between --c-row-stripe (odd) and --c-row-base (even).
+  --c-table-bg: #f2f2f2; // = --c-bg
+  --c-row-base: #ececec;
+  --c-row-stripe: #f2f2f2; // = --c-bg
+  --c-row-hover: #dadada;
   --c-focus: #d20515;
   --c-up: #1f9d55;
   --c-down: #d20515;
@@ -24,39 +30,35 @@
   --c-warning-border: #f0b429;
   --c-logo-bg: #ffffff;
 
-  --c-zone-ucl: #1a46a6;
-  --c-zone-uel: #f07c00;
-  --c-zone-uecl: #19a974;
-  --c-zone-up: #19a974;
-  --c-zone-relup: #8fd6b4;
-  --c-zone-reldown: #f2a0a0;
-  --c-zone-down: #d20515;
+  --c-zone-ucl: #46cbff;
+  --c-zone-uel: #ff9a2e;
+  --c-zone-uecl: #2cc58c;
+  --c-zone-up: #2cc58c;
+  --c-zone-relup: #2f7a5a;
+  --c-zone-reldown: #a85a5a;
+  --c-zone-down: #ff3341;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --c-brand: #ff3341;
     --c-bg: #121212;
-    --c-surface: #1e1e1e;
+    --c-surface: #121212;
     --c-surface-alt: #252525;
     --c-header-bg: #000000;
     --c-text: #ececec;
     --c-text-muted: #9a9a9a;
     --c-border: #333333;
     --c-hover: #2a2a2a;
+    --c-table-bg: #121212; // = --c-bg
+    --c-row-base: #121212; // = --c-bg
+    --c-row-stripe: #1d1d1d;
+    --c-row-hover: #2a2a2a;
     --c-focus: #ff5c67;
     --c-up: #3ccf7f;
     --c-down: #ff5c67;
     --c-warning-bg: #3a2f12;
     --c-warning-border: #b8860b;
-
-    --c-zone-ucl: #4d7cf0;
-    --c-zone-uel: #ff9a2e;
-    --c-zone-uecl: #2cc58c;
-    --c-zone-up: #2cc58c;
-    --c-zone-relup: #2f7a5a;
-    --c-zone-reldown: #a85a5a;
-    --c-zone-down: #ff3341;
   }
 }
 

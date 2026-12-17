@@ -56,22 +56,22 @@ export function LeagueTable({ rows, league, caption }: { rows: TableRow[]; leagu
               <th scope="col" className={styles.team}>
                 Verein
               </th>
-              <th scope="col" className={styles.num} title="Spiele">
+              <th scope="col" className={`${styles.num} ${styles.count}`} title="Spiele">
                 Sp
               </th>
-              <th scope="col" className={styles.num} title="Siege">
+              <th scope="col" className={`${styles.num} ${styles.count} ${styles.hideMobile}`} title="Siege">
                 S
               </th>
-              <th scope="col" className={styles.num} title="Unentschieden">
+              <th scope="col" className={`${styles.num} ${styles.count} ${styles.hideMobile}`} title="Unentschieden">
                 U
               </th>
-              <th scope="col" className={styles.num} title="Niederlagen">
+              <th scope="col" className={`${styles.num} ${styles.count} ${styles.hideMobile}`} title="Niederlagen">
                 N
               </th>
-              <th scope="col" className={styles.num} title="Tore">
+              <th scope="col" className={`${styles.num} ${styles.goals} ${styles.hideMobile}`} title="Tore">
                 Tore
               </th>
-              <th scope="col" className={styles.num} title="Tordifferenz">
+              <th scope="col" className={`${styles.num} ${styles.diff}`} title="Tordifferenz">
                 +/-
               </th>
               <th scope="col" className={`${styles.num} ${styles.points}`} title="Punkte">
@@ -99,14 +99,14 @@ export function LeagueTable({ rows, league, caption }: { rows: TableRow[]; leagu
                       </span>
                     </span>
                   </th>
-                  <td className={styles.num}>{r.played}</td>
-                  <td className={styles.num}>{r.won}</td>
-                  <td className={styles.num}>{r.drawn}</td>
-                  <td className={styles.num}>{r.lost}</td>
-                  <td className={styles.num}>
+                  <td className={`${styles.num} ${styles.count}`}>{r.played}</td>
+                  <td className={`${styles.num} ${styles.count} ${styles.hideMobile}`}>{r.won}</td>
+                  <td className={`${styles.num} ${styles.count} ${styles.hideMobile}`}>{r.drawn}</td>
+                  <td className={`${styles.num} ${styles.count} ${styles.hideMobile}`}>{r.lost}</td>
+                  <td className={`${styles.num} ${styles.goals} ${styles.hideMobile}`}>
                     {r.goalsFor}:{r.goalsAgainst}
                   </td>
-                  <td className={styles.num}>{formatDifference(r.goalDifference)}</td>
+                  <td className={`${styles.num} ${styles.diff}`}>{formatDifference(r.goalDifference)}</td>
                   <td className={`${styles.num} ${styles.points}`}>{r.points}</td>
                 </tr>
               )

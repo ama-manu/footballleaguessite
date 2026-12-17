@@ -1,9 +1,8 @@
 @use '../styles/tokens' as *;
 
 .wrapper {
-  background: $c-surface;
-  border-radius: $radius;
-  box-shadow: $shadow;
+  // header and legend sit on the page background; body rows alternate
+  background: $c-table-bg;
   overflow: hidden;
 }
 
@@ -28,27 +27,32 @@
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: $c-text-muted;
-    border-bottom: 2px solid $c-border;
     white-space: nowrap;
   }
 
   tbody tr {
     border-bottom: 1px solid $c-border;
+    background: $c-row-base;
     transition: background-color 0.12s;
 
     &:last-child {
       border-bottom: none;
     }
 
+    // alternating rows, lighter one first
+    &:nth-child(odd) {
+      background: $c-row-stripe;
+    }
+
     &:hover {
-      background: $c-hover;
+      background: $c-row-hover;
     }
   }
 
   tbody td,
   tbody th {
     padding: $space-2;
-    height: 3.5rem;
+    height: 3rem;
     white-space: nowrap;
   }
 }
@@ -61,14 +65,37 @@
   color: $c-text-muted;
 }
 
-.num {
-  text-align: center;
-  min-width: 2.5rem;
+// Minimum column widths sized for the largest plausible value, so columns
+// don't jump between leagues / matchdays. `ch` = one digit (tabular-nums);
+// global box-sizing is border-box, so the cell padding is added on top.
+@function col-width($chars, $pad-left: $space-2, $pad-right: $space-2) {
+  @return calc(#{$chars}ch + #{$pad-left} + #{$pad-right});
 }
 
+.num {
+  text-align: center;
+}
+
+// Played / won / drawn / lost: up to 2 digits ("38", "46").
+.count {
+  min-width: col-width(2);
+}
+
+// Goals for:against, up to "XXX:XXX".
+.goals {
+  min-width: col-width(7);
+}
+
+// Goal difference, up to "+XXX" / "-XXX".
+.diff {
+  min-width: col-width(4);
+}
+
+// Points: up to 3 digits ("114").
 .points {
   font-weight: 700;
   padding-right: $space-4 !important;
+  min-width: col-width(3, $space-2, $space-4);
 }
 
 thead .points {
@@ -90,8 +117,9 @@ thead .points {
   gap: $space-2;
 }
 
+// Position: up to 2 digits.
 .posNumber {
-  min-width: 1.5rem;
+  min-width: 2ch;
   font-weight: 700;
   text-align: right;
 }
@@ -195,7 +223,6 @@ tbody .pos::before {
   padding: $space-4;
   list-style: none;
   border-top: 1px solid $c-border;
-  background: $c-surface-alt;
   font-size: $font-size-xs;
   color: $c-text-muted;
 
@@ -210,4 +237,14 @@ tbody .pos::before {
   width: 4px;
   height: 1rem;
   border-radius: 2px;
+}
+
+// --- mobile -----------------------------------------------------------------------
+
+// Won / drawn / lost / goals are dropped on narrow screens; played, goal
+// difference and points stay.
+.hideMobile {
+  @include below($bp-sm) {
+    display: none;
+  }
 }

@@ -1,9 +1,12 @@
+import { useId } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import useSWR from 'swr'
 
 import type { League, SeasonMeta, TableResponse } from '../api.ts'
+import { Dropdown } from '../components/Dropdown.tsx'
 import { ErrorNotice, Loading } from '../components/ErrorNotice.tsx'
 import { LeagueTable } from '../components/LeagueTable.tsx'
+import { SeasonSelect } from '../components/SeasonSelect.tsx'
 import notice from '../components/Notice.module.scss'
 import { defaultMatchday, defaultSeason, seasonLabel } from '../selection.ts'
 import styles from './LeaguePage.module.scss'
@@ -14,6 +17,8 @@ import styles from './LeaguePage.module.scss'
 export function LeaguePage() {
   const { country = '', league = '' } = useParams()
   const [params, setParams] = useSearchParams()
+  const seasonLabelId = useId()
+  const matchdayLabelId = useId()
 
   const leagues = useSWR<League[]>(`/api/leagues/${country}`)
   const seasons = useSWR<SeasonMeta[]>(`/api/seasons/${country}/${league}`)
@@ -69,49 +74,52 @@ export function LeaguePage() {
 
       {season && (
         <form className={styles.controls} onSubmit={(e) => e.preventDefault()}>
-          <label className={styles.field}>
-            <span className={styles.fieldLabel}>Saison</span>
-            <select
+          <div className={`${styles.field} ${styles.dropdownField}`}>
+            <span className={styles.fieldLabel} id={seasonLabelId}>
+              Saison
+            </span>
+            <SeasonSelect
               className={styles.select}
+              labelId={seasonLabelId}
+              seasons={list}
               value={season.season}
-              onChange={(e) => {
-                const s = list.find((x) => x.season === Number(e.target.value))
+              onChange={(next) => {
+                const s = list.find((x) => x.season === next)
                 select({ season: s?.season, matchday: s ? defaultMatchday(s) : undefined })
               }}
-            >
-              {[...list].reverse().map((s) => (
-                <option key={s.season} value={s.season}>
-                  {seasonLabel(s.season)}
-                  {s.dataIncomplete ? ' (unvollständige Daten)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           {season.matchdayCount > 0 && (
-            <label className={styles.field}>
-              <span className={styles.fieldLabel}>Spieltag</span>
-              <select
+            <div className={`${styles.field} ${styles.dropdownField}`}>
+              <span className={styles.fieldLabel} id={matchdayLabelId}>
+                Spieltag
+              </span>
+              <Dropdown
                 className={styles.select}
-                value={matchday}
-                onChange={(e) => select({ season: season.season, matchday: Number(e.target.value) })}
-              >
-                {Array.from({ length: season.matchdayCount }, (_, i) => i + 1).map((md) => (
-                  <option key={md} value={md}>
-                    {md}. Spieltag
-                  </option>
-                ))}
-              </select>
-            </label>
+                labelId={matchdayLabelId}
+                items={Array.from({ length: season.matchdayCount }, (_, i) => ({
+                  value: i + 1,
+                  content: <span className={styles.matchdayNumber}>{i + 1}</span>,
+                }))}
+                value={matchday ?? 1}
+                onChange={(md) => select({ season: season.season, matchday: md })}
+              />
+            </div>
           )}
+          {/* Always rendered (hidden when not needed) so the table below never
+              shifts when switching between complete and incomplete seasons. */}
+          <p
+            role="note"
+            className={styles.warning}
+            aria-hidden={!season.dataIncomplete}
+            style={{ visibility: season.dataIncomplete ? 'visible' : 'hidden' }}
+            title="Der Datenquelle fehlen Ergebnisse dieser Saison, die Tabelle kann daher ungenau sein."
+          >
+            <strong>Unvollständige Daten</strong> – Tabelle evtl. ungenau
+          </p>
         </form>
       )}
 
-      {season?.dataIncomplete && (
-        <p role="note" className={`${notice.notice} ${notice.warning}`}>
-          <strong>Unvollständige Daten:</strong> Der Datenquelle fehlen Ergebnisse dieser Saison, die Tabelle kann
-          daher ungenau sein.
-        </p>
-      )}
       {season && season.matchdayCount === 0 && (
         <p className={notice.notice}>Für diese Saison gibt es noch keine Spiele.</p>
       )}

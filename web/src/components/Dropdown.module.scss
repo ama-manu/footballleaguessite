@@ -1,0 +1,77 @@
+@use '../styles/tokens' as *;
+
+.root {
+  position: relative;
+}
+
+// The closed look comes from the page's .select class; this only lays out
+// the content.
+.button {
+  display: flex;
+  align-items: center;
+  // fills the root; the root takes its width from the surrounding layout,
+  // but never gets narrower than the widest option (+ chevron)
+  width: 100%;
+  min-width: 0 !important;
+  text-align: left;
+}
+
+// Marker slot sits where the text would otherwise start.
+.withMarker {
+  padding-left: calc(#{$space-4} - #{$dropdown-marker-width}) !important;
+}
+
+// Selected entry and all invisible sizer copies share one grid cell.
+.stack {
+  display: grid;
+}
+
+.entry {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.sizer {
+  visibility: hidden;
+}
+
+.list {
+  position: absolute;
+  z-index: 10;
+  // flush against the closed button's underline, which forms the top edge
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 20rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: $space-1 0;
+  list-style: none;
+  border: 1px solid $c-border;
+  border-top: none;
+  border-radius: 0 0 $radius $radius;
+  // same as the lighter table rows
+  background: $c-row-stripe;
+  box-shadow: $shadow;
+}
+
+.option {
+  // same left edge as the button
+  padding: $space-2 $space-4;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.withMarker {
+    padding-left: calc(#{$space-4} - #{$dropdown-marker-width}) !important;
+  }
+
+  &[aria-selected='true'] {
+    color: $c-brand;
+  }
+}
+
+.active {
+  background: $c-row-hover;
+}

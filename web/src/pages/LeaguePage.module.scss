@@ -1,5 +1,8 @@
 @use '../styles/tokens' as *;
 
+// Shared by the dropdowns and the data warning next to them.
+$control-height: 2.5rem;
+
 .breadcrumb {
   margin-bottom: $space-4;
   font-size: $font-size-sm;
@@ -72,6 +75,7 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: $space-3;
   margin-bottom: $space-4;
 }
@@ -80,6 +84,18 @@
   display: flex;
   flex-direction: column;
   gap: $space-1;
+}
+
+.dropdownField {
+  // both dropdowns share one width (~2x the season label's natural width)
+  width: 14.25rem;
+}
+
+.matchdayNumber {
+  // room for two digits, right-aligned, so 1-digit and 2-digit numbers line up
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .fieldLabel {
@@ -93,10 +109,13 @@
 .select {
   appearance: none;
   min-width: 11rem;
+  height: $control-height;
   padding: $space-2 2.25rem $space-2 $space-4;
-  border: 1px solid $c-border;
-  border-radius: $radius-pill;
-  background-color: $c-surface;
+  // no frame, just a light underline
+  border: none;
+  border-bottom: 1px solid $c-border;
+  border-radius: 0;
+  background-color: transparent;
   // chevron, drawn with two gradients so it follows currentColor-free theming
   background-image:
     linear-gradient(45deg, transparent 50%, $c-text-muted 50%),
@@ -118,4 +137,20 @@
   &:focus-visible {
     border-color: $c-focus;
   }
+}
+
+.warning {
+  flex: 1 1 16rem;
+  min-width: 0;
+  height: $control-height;
+  line-height: calc(#{$control-height} - 2px); // vertically centred, minus border
+  padding: 0 $space-4;
+  border: 1px solid $c-warning-border;
+  border-radius: $radius-pill;
+  background: $c-warning-bg;
+  font-size: $font-size-sm;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
 }
