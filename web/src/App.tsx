@@ -4,7 +4,7 @@ import { SWRConfig } from 'swr'
 import { fetcher } from './api.ts'
 import { Layout } from './components/Layout.tsx'
 import { Home } from './pages/Home.tsx'
-import { LeaguePage } from './pages/LeaguePage.tsx'
+import { CountryEntry } from './pages/CountryEntry.tsx'
 
 function NotFound() {
   return (
@@ -24,7 +24,7 @@ export default function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/:country/:league" element={<LeaguePage />} />
+            <Route path="/:country/:slug" element={<CountryEntry />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>
