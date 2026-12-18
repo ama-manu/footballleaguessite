@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import useSWR from 'swr'
 
 import type { League, SeasonMeta, TableResponse } from '../api.ts'
@@ -9,13 +9,13 @@ import { LeagueTable } from '../components/LeagueTable.tsx'
 import { SeasonSelect } from '../components/SeasonSelect.tsx'
 import notice from '../components/Notice.module.scss'
 import { defaultMatchday, defaultSeason, seasonLabel } from '../selection.ts'
+import { teamPath } from '../teams.ts'
 import styles from './LeaguePage.module.scss'
 
-// "/:country/:league?season=2025&matchday=12" — season and matchday live in
+// "/:country/:league?season=2025&matchday=12" (dispatched by CountryEntry) — season and matchday live in
 // the query string so links are shareable (REBUILD-PLAN §7).
 
-export function LeaguePage() {
-  const { country = '', league = '' } = useParams()
+export function LeaguePage({ country, league }: { country: string; league: string }) {
   const [params, setParams] = useSearchParams()
   const seasonLabelId = useId()
   const matchdayLabelId = useId()
@@ -53,7 +53,7 @@ export function LeaguePage() {
   return (
     <>
       <nav className={styles.breadcrumb}>
-        <Link to="/">Ligen</Link> <span aria-hidden="true">/</span> {leagueName}
+        {leagueName}
       </nav>
 
       <div className={styles.hero}>
@@ -130,6 +130,7 @@ export function LeaguePage() {
         <LeagueTable
           rows={table.data.table}
           league={leagueInfo}
+          teamHref={(r) => teamPath(country, r.teamName)}
           caption={`${table.data.matchday}. Spieltag${
             table.data.matchdayIsFinished === false ? ' (noch nicht beendet)' : ''
           }`}

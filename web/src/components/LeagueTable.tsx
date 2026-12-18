@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { Link } from 'react-router'
 
 import type { League, TableRow } from '../api.ts'
 import { activeZones, zoneFor, ZONE_LABELS } from '../zones.ts'
 import styles from './LeagueTable.module.scss'
+import { TeamLogo } from './TeamLogo.tsx'
 
 // League table (REBUILD-PLAN §7): written from scratch. Columns as the old
 // table, plus zone markers, team logos and position-change arrows (owner
@@ -33,15 +34,30 @@ function PositionChange({ change }: { change: number | null }) {
   )
 }
 
-// Icon URLs come straight from OpenLigaDB and some are dead links: fall back
-// to an empty placeholder instead of the browser's broken-image icon.
-function TeamLogo({ url }: { url: string | null }) {
-  const [failed, setFailed] = useState(false)
-  if (!url || failed) return <span className={styles.logo} aria-hidden="true" />
-  return <img className={styles.logo} src={url} alt="" loading="lazy" onError={() => setFailed(true)} />
+function TeamCell({ row }: { row: TableRow }) {
+  return (
+    <>
+      <TeamLogo key={row.iconUrl} url={row.iconUrl} className={styles.logo} />
+      <span className={styles.nameLong}>{row.teamName}</span>
+      <span className={styles.nameShort} aria-hidden="true">
+        {row.shortName ?? row.teamName}
+      </span>
+    </>
+  )
 }
 
-export function LeagueTable({ rows, league, caption }: { rows: TableRow[]; league?: League; caption?: string }) {
+export function LeagueTable({
+  rows,
+  league,
+  caption,
+  teamHref,
+}: {
+  rows: TableRow[]
+  league?: League
+  caption?: string
+  /** When given, team names link to this URL (the team page). */
+  teamHref?: (row: TableRow) => string
+}) {
   const zones = league ? activeZones(league) : []
   return (
     <div className={styles.wrapper}>
@@ -91,13 +107,15 @@ export function LeagueTable({ rows, league, caption }: { rows: TableRow[]; leagu
                     </span>
                   </td>
                   <th scope="row" className={styles.team}>
-                    <span className={styles.teamInner}>
-                      <TeamLogo key={r.iconUrl} url={r.iconUrl} />
-                      <span className={styles.nameLong}>{r.teamName}</span>
-                      <span className={styles.nameShort} aria-hidden="true">
-                        {r.shortName ?? r.teamName}
+                    {teamHref ? (
+                      <Link to={teamHref(r)} className={`${styles.teamInner} ${styles.teamLink}`}>
+                        <TeamCell row={r} />
+                      </Link>
+                    ) : (
+                      <span className={styles.teamInner}>
+                        <TeamCell row={r} />
                       </span>
-                    </span>
+                    )}
                   </th>
                   <td className={`${styles.num} ${styles.count}`}>{r.played}</td>
                   <td className={`${styles.num} ${styles.count} ${styles.hideMobile}`}>{r.won}</td>

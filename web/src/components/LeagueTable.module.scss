@@ -178,6 +178,15 @@ tbody .pos::before {
   gap: $space-3;
 }
 
+.teamLink {
+  text-decoration: none;
+
+  &:hover .nameLong,
+  &:hover .nameShort {
+    text-decoration: underline;
+  }
+}
+
 .logo {
   flex: none;
   width: 2rem;
