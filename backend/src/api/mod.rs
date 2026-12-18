@@ -44,6 +44,7 @@ pub fn router(pool: SqlitePool) -> Router {
         .route("/countries", get(countries))
         .route("/leagues/{country}", get(leagues))
         .route("/seasons/{country}/{league}", get(seasons))
+        .route("/teams/{country}", get(teams))
         .route("/tables/{country}/{league}/{season}", get(latest_table))
         .route("/tables/{country}/{league}/{season}/{matchday}", get(matchday_table))
         .route("/status/{country}/{league}", get(status))
@@ -283,6 +284,49 @@ async fn seasons(
         "SELECT {SEASON_META_COLUMNS} FROM seasons s WHERE s.league = $1 ORDER BY s.season"
     )))
     .bind(&league)
+    .fetch_all(&pool)
+    .await?;
+    Ok(cached(&headers, &rows, SHORT))
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+struct TeamInfo {
+    name: String,
+    short_name: Option<String>,
+    icon_url: Option<String>,
+    /// League + season of the team's most recent appearance (higher league
+    /// first if it played in several that season).
+    league: String,
+    league_name: String,
+    season: i64,
+}
+
+/// Every team that appears in a table of the country, one entry per team
+/// name (team pages are addressed by a slug of the name). Feeds the team
+/// search on the home page.
+async fn teams(State(pool): State<SqlitePool>, Path(country): Path<String>, headers: HeaderMap) -> ApiResult {
+    ensure_synced(&pool).await?;
+    let found: Option<(i64,)> = query_as("SELECT 1 FROM leagues WHERE country_code = $1 LIMIT 1")
+        .bind(&country)
+        .fetch_optional(&pool)
+        .await?;
+    if found.is_none() {
+        return Err(ApiError::NotFound(format!("unknown country {country}")));
+    }
+    let rows: Vec<TeamInfo> = query_as(
+        "SELECT name, short_name, icon_url, league, league_name, season FROM (
+             SELECT st.name, st.short_name, st.icon_url, st.league, l.name AS league_name, st.season,
+                    ROW_NUMBER() OVER (PARTITION BY st.name
+                                       ORDER BY st.season DESC, l.top_league DESC, l.shortcut) AS rn
+               FROM season_teams st
+               JOIN leagues l ON l.shortcut = st.league
+               JOIN seasons s ON s.league = st.league AND s.season = st.season
+              WHERE l.country_code = $1 AND s.matchday_count > 0
+         ) WHERE rn = 1
+         ORDER BY name",
+    )
+    .bind(&country)
     .fetch_all(&pool)
     .await?;
     Ok(cached(&headers, &rows, SHORT))

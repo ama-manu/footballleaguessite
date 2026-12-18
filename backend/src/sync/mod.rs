@@ -28,6 +28,7 @@ pub async fn run(config: &Config, shutdown: impl Future<Output = ()>) -> Result<
     db::seed_leagues(&pool).await?;
     tracing::info!("sync: database ready at {}, seeded leagues", config.database_path);
 
+    merge_duplicate_teams(&pool).await?;
     recompute_outdated(&pool).await?;
 
     let source = HttpSource::new()?;
@@ -490,6 +491,67 @@ async fn update_league_state(
     .execute(pool)
     .await?;
     Ok(())
+}
+
+/// Moves stored data of duplicate team ids (`openligadb::MERGED_CLUBS`) to
+/// the club's id. New data is merged while parsing, but seasons stored
+/// before a club was added to the list are never rewritten (their hash is
+/// unchanged). Affected seasons are marked outdated so `recompute_outdated`
+/// redoes their tables (the name is the last tiebreak). Idempotent; returns
+/// the number of moved season entries.
+pub async fn merge_duplicate_teams(pool: &SqlitePool) -> Result<u64, sqlx::Error> {
+    let mut tx = pool.begin().await?;
+    let mut moved = 0;
+    for club in openligadb::MERGED_CLUBS {
+        let (dup, id) = (club.duplicate_id, club.team_id);
+        // The club's own row must exist before anything points at it.
+        query(
+            "INSERT OR IGNORE INTO teams (team_id, name, short_name, icon_url)
+             SELECT $1, $2, short_name, icon_url FROM teams WHERE team_id = $3",
+        )
+        .bind(id)
+        .bind(club.name)
+        .bind(dup)
+        .execute(&mut *tx)
+        .await?;
+        query(
+            "UPDATE seasons SET calc_version = 0
+              WHERE (league, season) IN (SELECT league, season FROM season_teams WHERE team_id = $1)",
+        )
+        .bind(dup)
+        .execute(&mut *tx)
+        .await?;
+        moved += query("UPDATE season_teams SET team_id = $1, name = $2 WHERE team_id = $3")
+            .bind(id)
+            .bind(club.name)
+            .bind(dup)
+            .execute(&mut *tx)
+            .await?
+            .rows_affected();
+        for sql in [
+            "UPDATE matches SET team1_id = $1 WHERE team1_id = $2",
+            "UPDATE matches SET team2_id = $1 WHERE team2_id = $2",
+            "UPDATE matchday_tables SET team_id = $1 WHERE team_id = $2",
+        ] {
+            query(sql).bind(id).bind(dup).execute(&mut *tx).await?;
+        }
+        query("DELETE FROM teams WHERE team_id = $1").bind(dup).execute(&mut *tx).await?;
+        // Same refresh as replace_season: values from the newest season.
+        query(
+            "UPDATE teams SET (name, short_name, icon_url) =
+               (SELECT name, short_name, icon_url FROM season_teams st
+                 WHERE st.team_id = teams.team_id ORDER BY st.season DESC LIMIT 1)
+             WHERE team_id = $1 AND EXISTS (SELECT 1 FROM season_teams WHERE team_id = $1)",
+        )
+        .bind(id)
+        .execute(&mut *tx)
+        .await?;
+    }
+    tx.commit().await?;
+    if moved > 0 {
+        tracing::info!("merged {moved} season entries of duplicate team ids");
+    }
+    Ok(moved)
 }
 
 /// Seasons whose tables were produced by an older calc version are

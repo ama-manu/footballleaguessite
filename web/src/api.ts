@@ -62,6 +62,17 @@ export interface TableResponse {
   table: TableRow[]
 }
 
+/** Entry of /api/teams/{country}: one per team name, with the league and
+ *  season of the team's most recent appearance. */
+export interface TeamSummary {
+  name: string
+  shortName: string | null
+  iconUrl: string | null
+  league: string
+  leagueName: string
+  season: number
+}
+
 export class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {

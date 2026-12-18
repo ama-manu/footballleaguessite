@@ -3,6 +3,7 @@ import useSWR from 'swr'
 
 import type { Country, League } from '../api.ts'
 import { ErrorNotice, Loading } from '../components/ErrorNotice.tsx'
+import { TeamSearch } from '../components/TeamSearch.tsx'
 import styles from './Home.module.scss'
 
 function CountryLeagues({ country }: { country: Country }) {
@@ -26,19 +27,38 @@ function CountryLeagues({ country }: { country: Country }) {
   )
 }
 
-export function Home() {
+function Leagues() {
   const { data, error } = useSWR<Country[]>('/api/countries')
   return (
     <>
-      <h1 className={styles.title}>Ligen</h1>
       {error && <ErrorNotice error={error} />}
       {!data && !error && <Loading />}
       {data?.map((c) => (
         <section key={c.code} className={styles.country}>
-          <h2 className={styles.countryName}>{c.name}</h2>
+          <h3 className={styles.countryName}>{c.name}</h3>
           <CountryLeagues country={c} />
         </section>
       ))}
+    </>
+  )
+}
+
+export function Home() {
+  return (
+    <>
+      <h1 className={styles.srOnly}>Fußball-Ligen</h1>
+      <section className={styles.category} aria-labelledby="home-leagues">
+        <h2 id="home-leagues" className={styles.title}>
+          Ligen
+        </h2>
+        <Leagues />
+      </section>
+      <section className={styles.category} aria-labelledby="home-teams">
+        <h2 id="home-teams" className={styles.title}>
+          Teams
+        </h2>
+        <TeamSearch />
+      </section>
     </>
   )
 }

@@ -109,6 +109,28 @@ async fn list_endpoints() {
 }
 
 #[tokio::test]
+async fn teams_endpoint() {
+    let (_db, app) = synced().await;
+    let (s, h, body) = get(&app, "/api/teams/de", None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(h[header::CACHE_CONTROL], "public, max-age=60");
+    let teams = body.as_array().unwrap();
+    let names: Vec<&str> = teams.iter().map(|t| t["name"].as_str().unwrap()).collect();
+    let mut sorted = names.clone();
+    sorted.sort();
+    sorted.dedup();
+    assert_eq!(names, sorted, "sorted by name, one entry per name");
+    // Union of the 2025 and 2026 bl1 teams, more than one season's 18.
+    assert!(teams.len() > 18, "{}", teams.len());
+
+    let bayern = teams.iter().find(|t| t["name"] == "FC Bayern München").unwrap();
+    assert_eq!(bayern["shortName"], "Bayern");
+    assert_eq!(bayern["league"], "bl1");
+    assert_eq!(bayern["leagueName"], "1. Bundesliga");
+    assert_eq!(bayern["season"], 2026, "most recent season");
+}
+
+#[tokio::test]
 async fn table_endpoints() {
     let (_db, app) = synced().await;
 
@@ -143,6 +165,7 @@ async fn not_found_cases() {
         "/api/leagues/xx",
         "/api/seasons/de/bl9",
         "/api/seasons/xx/bl1",
+        "/api/teams/xx",
         "/api/status/de/bl9",
         "/api/tables/de/bl1/1999",
         "/api/tables/de/bl1/abc",

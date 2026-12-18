@@ -250,3 +250,62 @@ async fn old_season_recheck_does_not_overwrite_current_team_names() {
         .unwrap();
     assert_eq!(old, "Old Name");
 }
+
+#[tokio::test]
+async fn duplicate_team_ids_are_merged_on_parse_and_for_stored_rows() {
+    let db = temp_db("sync-merge").await;
+    let pool = &db.pool;
+    let fake = standard_fake();
+    // Team 40 appears as duplicate id 1730 ("SC Fortuna Köln") in 2025.
+    let mut v: serde_json::Value = serde_json::from_slice(&fixture("matchdata_bl1_2025.json")).unwrap();
+    for m in v.as_array_mut().unwrap() {
+        for t in ["team1", "team2"] {
+            if m[t]["teamId"] == 40 {
+                m[t]["teamId"] = 1730.into();
+                m[t]["teamName"] = "SC Fortuna Köln".into();
+            }
+        }
+    }
+    fake.set("bl1", 2025, Some(serde_json::to_vec(&v).unwrap()));
+    sync_league(pool, &fake, &league(2025), at(2026, 12, 10, 12)).await.unwrap();
+
+    let uses = |id: i64| {
+        format!(
+            "SELECT (SELECT COUNT(*) FROM teams WHERE team_id = {id})
+                  + (SELECT COUNT(*) FROM season_teams WHERE team_id = {id})
+                  + (SELECT COUNT(*) FROM matches WHERE team1_id = {id} OR team2_id = {id})
+                  + (SELECT COUNT(*) FROM matchday_tables WHERE team_id = {id})"
+        )
+    };
+    let check_merged = || async {
+        assert_eq!(count(pool, &uses(1730)).await, 0);
+        let (name,): (String,) = query_as("SELECT name FROM season_teams WHERE team_id = 1718 AND season = 2025")
+            .fetch_one(pool)
+            .await
+            .unwrap();
+        assert_eq!(name, "Fortuna Köln");
+    };
+    // Merged while parsing.
+    check_merged().await;
+    let used = count(pool, &uses(1718)).await;
+    assert!(used > 0);
+
+    // Data stored before the club was in MERGED_CLUBS: move it back to 1730.
+    for sql in [
+        "INSERT INTO teams (team_id, name) VALUES (1730, 'SC Fortuna Köln')",
+        "UPDATE season_teams SET team_id = 1730, name = 'SC Fortuna Köln' WHERE team_id = 1718",
+        "UPDATE matches SET team1_id = 1730 WHERE team1_id = 1718",
+        "UPDATE matches SET team2_id = 1730 WHERE team2_id = 1718",
+        "UPDATE matchday_tables SET team_id = 1730 WHERE team_id = 1718",
+        "DELETE FROM teams WHERE team_id = 1718",
+    ] {
+        query(sqlx::AssertSqlSafe(sql)).execute(pool).await.unwrap();
+    }
+    assert_eq!(count(pool, &uses(1718)).await, 0);
+
+    assert_eq!(merge_duplicate_teams(pool).await.unwrap(), 1);
+    check_merged().await;
+    assert_eq!(count(pool, &uses(1718)).await, used);
+    assert_eq!(recompute_outdated(pool).await.unwrap(), 1);
+    assert_eq!(merge_duplicate_teams(pool).await.unwrap(), 0);
+}

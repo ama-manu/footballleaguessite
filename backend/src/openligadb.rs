@@ -162,6 +162,14 @@ where
 /// - results without points.
 pub fn parse_matches(body: &[u8]) -> Result<Vec<RawMatch>, serde_json::Error> {
     let mut matches: Vec<RawMatch> = serde_json::from_slice(body)?;
+    for m in &mut matches {
+        for t in [&mut m.team1, &mut m.team2] {
+            if let Some(club) = merged_club(t.team_id) {
+                t.team_id = club.team_id;
+                t.team_name = club.name.to_string();
+            }
+        }
+    }
     matches.retain(|m| {
         let valid = m.team1.team_id != 0 && m.team2.team_id != 0 && m.team1.team_id != m.team2.team_id;
         if !valid {
@@ -178,6 +186,29 @@ pub fn parse_matches(body: &[u8]) -> Result<Vec<RawMatch>, serde_json::Error> {
         m.match_results.retain(|r| r.points_team1.is_some() && r.points_team2.is_some());
     }
     Ok(matches)
+}
+
+/// A club that OpenLigaDB lists under a second team id in some seasons
+/// (sometimes with a different name). Both ids are stored as `team_id`,
+/// under `name`.
+pub struct MergedClub {
+    pub name: &'static str,
+    pub team_id: i64,
+    pub duplicate_id: i64,
+}
+
+pub const MERGED_CLUBS: &[MergedClub] = &[
+    MergedClub { name: "Borussia Dortmund II", team_id: 187, duplicate_id: 1714 },
+    MergedClub { name: "Erzgebirge Aue", team_id: 66, duplicate_id: 1067 }, // "FC Erzgebirge Aue"
+    MergedClub { name: "FC Rot-Weiß Erfurt", team_id: 176, duplicate_id: 2111 }, // "Rot-Weiß Erfurt"
+    MergedClub { name: "Fortuna Köln", team_id: 1718, duplicate_id: 1730 }, // "SC Fortuna Köln"
+    MergedClub { name: "TSG Hoffenheim", team_id: 175, duplicate_id: 123 }, // "TSG 1899 Hoffenheim"
+    MergedClub { name: "Würzburger Kickers", team_id: 398, duplicate_id: 4437 },
+];
+
+/// The club whose duplicate id this is, if any.
+pub fn merged_club(team_id: i64) -> Option<&'static MergedClub> {
+    MERGED_CLUBS.iter().find(|c| c.duplicate_id == team_id)
 }
 
 /// Lenient: anything that is not a well-formed group (404 problem JSON,
