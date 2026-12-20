@@ -45,6 +45,7 @@ pub fn router(pool: SqlitePool) -> Router {
         .route("/leagues/{country}", get(leagues))
         .route("/seasons/{country}/{league}", get(seasons))
         .route("/teams/{country}", get(teams))
+        .route("/teams/{country}/{team_id}", get(team_detail))
         .route("/tables/{country}/{league}/{season}", get(latest_table))
         .route("/tables/{country}/{league}/{season}/{matchday}", get(matchday_table))
         .route("/status/{country}/{league}", get(status))
@@ -292,6 +293,8 @@ async fn seasons(
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 struct TeamInfo {
+    /// Id of the team in its most recent appearance (detail endpoint key).
+    team_id: i64,
     name: String,
     short_name: Option<String>,
     icon_url: Option<String>,
@@ -315,8 +318,8 @@ async fn teams(State(pool): State<SqlitePool>, Path(country): Path<String>, head
         return Err(ApiError::NotFound(format!("unknown country {country}")));
     }
     let rows: Vec<TeamInfo> = query_as(
-        "SELECT name, short_name, icon_url, league, league_name, season FROM (
-             SELECT st.name, st.short_name, st.icon_url, st.league, l.name AS league_name, st.season,
+        "SELECT team_id, name, short_name, icon_url, league, league_name, season FROM (
+             SELECT st.team_id, st.name, st.short_name, st.icon_url, st.league, l.name AS league_name, st.season,
                     ROW_NUMBER() OVER (PARTITION BY st.name
                                        ORDER BY st.season DESC, l.top_league DESC, l.shortcut) AS rn
                FROM season_teams st
@@ -330,6 +333,251 @@ async fn teams(State(pool): State<SqlitePool>, Path(country): Path<String>, head
     .fetch_all(&pool)
     .await?;
     Ok(cached(&headers, &rows, SHORT))
+}
+
+/// One season of a team: its row in the season's latest table.
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+struct TeamSeason {
+    league: String,
+    league_name: String,
+    season: i64,
+    matchday_count: i64,
+    is_complete: bool,
+    data_incomplete: bool,
+    /// Number of teams in that table (zones are counted from the bottom).
+    team_count: i64,
+    name: String,
+    short_name: Option<String>,
+    icon_url: Option<String>,
+    position: i64,
+    played: i64,
+    won: i64,
+    drawn: i64,
+    lost: i64,
+    goals_for: i64,
+    goals_against: i64,
+    goal_difference: i64,
+    points: i64,
+    form: String,
+}
+
+/// The team's position after every matchday of every season.
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+struct TeamMatchday {
+    league: String,
+    season: i64,
+    matchday: i64,
+    position: i64,
+    played: i64,
+    points: i64,
+}
+
+#[derive(sqlx::FromRow)]
+struct MatchRow {
+    match_id: i64,
+    league: String,
+    season: i64,
+    matchday: i64,
+    group_name: String,
+    match_date_utc: Option<String>,
+    team1_id: i64,
+    finished: bool,
+    location: Option<String>,
+    viewers: Option<i64>,
+    points_team1: Option<i64>,
+    points_team2: Option<i64>,
+    opponent_id: i64,
+    opponent_name: String,
+    opponent_short_name: Option<String>,
+    opponent_icon_url: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TeamGoal {
+    minute: Option<i64>,
+    /// true = scored by the team, false = conceded.
+    scored: bool,
+}
+
+/// A match from the team's point of view. Includes relegation playoffs
+/// (`groupName` without "Spieltag"); those do not count for the tables.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TeamMatch {
+    match_id: i64,
+    league: String,
+    season: i64,
+    matchday: i64,
+    group_name: String,
+    date_utc: Option<String>,
+    home: bool,
+    opponent_id: i64,
+    opponent_name: String,
+    opponent_short_name: Option<String>,
+    opponent_icon_url: Option<String>,
+    finished: bool,
+    /// Final score ("Endergebnis"); null if not played or missing.
+    goals_for: Option<i64>,
+    goals_against: Option<i64>,
+    location: Option<String>,
+    viewers: Option<i64>,
+    goals: Vec<TeamGoal>,
+}
+
+/// Everything stored about one team in a country's leagues: every season's
+/// table row, the position after each matchday and every match incl. goals.
+async fn team_detail(
+    State(pool): State<SqlitePool>,
+    Path((country, team_id)): Path<(String, String)>,
+    headers: HeaderMap,
+) -> ApiResult {
+    ensure_synced(&pool).await?;
+    let not_found = || ApiError::NotFound(format!("unknown team {team_id}"));
+    let id: i64 = team_id.parse().map_err(|_| not_found())?;
+
+    let seasons: Vec<TeamSeason> = query_as(
+        "SELECT t.league, l.name AS league_name, t.season, s.matchday_count, s.is_complete, s.data_incomplete,
+                (SELECT COUNT(*) FROM matchday_tables c
+                  WHERE c.league = t.league AND c.season = t.season AND c.matchday = t.matchday) AS team_count,
+                st.name, st.short_name, st.icon_url,
+                t.position, t.played, t.won, t.drawn, t.lost, t.goals_for, t.goals_against,
+                t.goals_for - t.goals_against AS goal_difference, t.points, t.form
+           FROM matchday_tables t
+           JOIN leagues l ON l.shortcut = t.league
+           JOIN seasons s ON s.league = t.league AND s.season = t.season
+           JOIN season_teams st ON st.league = t.league AND st.season = t.season AND st.team_id = t.team_id
+          WHERE l.country_code = $1 AND t.team_id = $2 AND t.matchday = s.matchday_count
+          ORDER BY t.season DESC, l.top_league DESC, l.shortcut",
+    )
+    .bind(&country)
+    .bind(id)
+    .fetch_all(&pool)
+    .await?;
+    let Some(newest) = seasons.first() else {
+        return Err(not_found());
+    };
+    let team = json!({
+        "teamId": id,
+        "name": newest.name,
+        "shortName": newest.short_name,
+        "iconUrl": newest.icon_url,
+    });
+
+    let matchdays: Vec<TeamMatchday> = query_as(
+        "SELECT t.league, t.season, t.matchday, t.position, t.played, t.points
+           FROM matchday_tables t JOIN leagues l ON l.shortcut = t.league
+          WHERE l.country_code = $1 AND t.team_id = $2
+          ORDER BY t.season, t.league, t.matchday",
+    )
+    .bind(&country)
+    .bind(id)
+    .fetch_all(&pool)
+    .await?;
+
+    // Final result = first "Endergebnis" by result_id (as calc does).
+    let match_rows: Vec<MatchRow> = query_as(
+        "SELECT m.match_id, m.league, m.season, m.matchday, m.group_name, m.match_date_utc, m.team1_id,
+                m.finished, m.location, m.viewers,
+                r.points_team1, r.points_team2,
+                o.team_id AS opponent_id,
+                COALESCE(ost.name, o.name) AS opponent_name,
+                COALESCE(ost.short_name, o.short_name) AS opponent_short_name,
+                COALESCE(ost.icon_url, o.icon_url) AS opponent_icon_url
+           FROM matches m
+           JOIN leagues l ON l.shortcut = m.league
+           JOIN teams o ON o.team_id = CASE WHEN m.team1_id = $2 THEN m.team2_id ELSE m.team1_id END
+           LEFT JOIN season_teams ost ON ost.league = m.league AND ost.season = m.season AND ost.team_id = o.team_id
+           LEFT JOIN match_results r ON r.result_id = (
+                SELECT r2.result_id FROM match_results r2
+                 WHERE r2.match_id = m.match_id AND r2.result_name = 'Endergebnis'
+                 ORDER BY r2.result_id LIMIT 1)
+          WHERE l.country_code = $1 AND (m.team1_id = $2 OR m.team2_id = $2)
+          ORDER BY m.season, m.match_date_utc, m.matchday, m.match_id",
+    )
+    .bind(&country)
+    .bind(id)
+    .fetch_all(&pool)
+    .await?;
+
+    // Goals in score order; the side whose score went up scored. Goals
+    // without a score (some old records) can't be attributed and are skipped.
+    let goal_rows: Vec<(i64, Option<i64>, Option<i64>, Option<i64>)> = query_as(
+        "SELECT g.match_id, g.match_minute, g.score_team1, g.score_team2
+           FROM goals g
+           JOIN matches m ON m.match_id = g.match_id
+           JOIN leagues l ON l.shortcut = m.league
+          WHERE l.country_code = $1 AND (m.team1_id = $2 OR m.team2_id = $2)
+            AND g.score_team1 IS NOT NULL AND g.score_team2 IS NOT NULL
+          ORDER BY g.match_id, g.score_team1 + g.score_team2, g.goal_id",
+    )
+    .bind(&country)
+    .bind(id)
+    .fetch_all(&pool)
+    .await?;
+    let mut team1_goals: std::collections::HashMap<i64, Vec<(Option<i64>, bool)>> = Default::default();
+    let mut prev = (0, 0, 0); // (match_id, score1, score2)
+    for (match_id, minute, s1, s2) in goal_rows {
+        let (s1, s2) = (s1.unwrap_or(0), s2.unwrap_or(0));
+        if prev.0 != match_id {
+            prev = (match_id, 0, 0);
+        }
+        let by_team1 = if s1 > prev.1 {
+            true
+        } else if s2 > prev.2 {
+            false
+        } else {
+            continue; // duplicate / inconsistent record
+        };
+        prev = (match_id, s1, s2);
+        team1_goals.entry(match_id).or_default().push((minute, by_team1));
+    }
+
+    let matches: Vec<TeamMatch> = match_rows
+        .into_iter()
+        .map(|m| {
+            let home = m.team1_id == id;
+            let (gf, ga) = match (m.points_team1, m.points_team2) {
+                (Some(a), Some(b)) if m.finished => if home { (Some(a), Some(b)) } else { (Some(b), Some(a)) },
+                _ => (None, None),
+            };
+            let goals = team1_goals
+                .remove(&m.match_id)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(minute, by_team1)| TeamGoal { minute, scored: by_team1 == home })
+                .collect();
+            TeamMatch {
+                match_id: m.match_id,
+                league: m.league,
+                season: m.season,
+                matchday: m.matchday,
+                group_name: m.group_name,
+                date_utc: m.match_date_utc,
+                home,
+                opponent_id: m.opponent_id,
+                opponent_name: m.opponent_name,
+                opponent_short_name: m.opponent_short_name,
+                opponent_icon_url: m.opponent_icon_url,
+                finished: m.finished,
+                goals_for: gf,
+                goals_against: ga,
+                location: m.location,
+                viewers: m.viewers,
+                goals,
+            }
+        })
+        .collect();
+
+    let body = json!({
+        "team": team,
+        "seasons": seasons,
+        "matchdays": matchdays,
+        "matches": matches,
+    });
+    Ok(cached(&headers, &body, SHORT))
 }
 
 async fn status(

@@ -128,6 +128,52 @@ async fn teams_endpoint() {
     assert_eq!(bayern["league"], "bl1");
     assert_eq!(bayern["leagueName"], "1. Bundesliga");
     assert_eq!(bayern["season"], 2026, "most recent season");
+    assert!(bayern["teamId"].is_i64());
+}
+
+#[tokio::test]
+async fn team_detail_endpoint() {
+    let (_db, app) = synced().await;
+    let (_, _, list) = get(&app, "/api/teams/de", None).await;
+    let bayern = list.as_array().unwrap().iter().find(|t| t["name"] == "FC Bayern München").unwrap();
+    let id = bayern["teamId"].as_i64().unwrap();
+
+    let (s, h, body) = get(&app, &format!("/api/teams/de/{id}"), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(h[header::CACHE_CONTROL], "public, max-age=60");
+    assert_eq!(body["team"]["teamId"], id);
+    assert_eq!(body["team"]["name"], "FC Bayern München");
+
+    // Seasons newest first, each the latest table row.
+    let seasons = body["seasons"].as_array().unwrap();
+    assert_eq!(seasons.iter().map(|s| s["season"].as_i64().unwrap()).collect::<Vec<_>>(), [2026, 2025]);
+    let s2025 = &seasons[1];
+    assert_eq!(s2025["league"], "bl1");
+    assert_eq!(s2025["leagueName"], "1. Bundesliga");
+    assert_eq!(s2025["teamCount"], 18);
+    assert_eq!(s2025["played"], 34);
+    assert_eq!(
+        s2025["won"].as_i64().unwrap() + s2025["drawn"].as_i64().unwrap() + s2025["lost"].as_i64().unwrap(),
+        34
+    );
+
+    // One position per matchday of both seasons.
+    assert_eq!(body["matchdays"].as_array().unwrap().len(), 34 * 2);
+
+    // Matches agree with the final table row of 2025.
+    let matches: Vec<&Value> =
+        body["matches"].as_array().unwrap().iter().filter(|m| m["season"] == 2025).collect();
+    assert_eq!(matches.len(), 34);
+    assert_eq!(matches.iter().filter(|m| m["home"] == true).count(), 17);
+    let gf: i64 = matches.iter().map(|m| m["goalsFor"].as_i64().unwrap()).sum();
+    let ga: i64 = matches.iter().map(|m| m["goalsAgainst"].as_i64().unwrap()).sum();
+    assert_eq!(gf, s2025["goalsFor"].as_i64().unwrap());
+    assert_eq!(ga, s2025["goalsAgainst"].as_i64().unwrap());
+    assert!(matches.iter().all(|m| m["opponentId"] != id && m["opponentName"].is_string()));
+
+    for uri in ["/api/teams/de/999999", "/api/teams/de/abc", &format!("/api/teams/xx/{id}")] {
+        assert_eq!(get(&app, uri, None).await.0, StatusCode::NOT_FOUND, "{uri}");
+    }
 }
 
 #[tokio::test]

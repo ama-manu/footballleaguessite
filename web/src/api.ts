@@ -65,12 +65,84 @@ export interface TableResponse {
 /** Entry of /api/teams/{country}: one per team name, with the league and
  *  season of the team's most recent appearance. */
 export interface TeamSummary {
+  teamId: number
   name: string
   shortName: string | null
   iconUrl: string | null
   league: string
   leagueName: string
   season: number
+}
+
+/** A team's row in the latest table of one season (/api/teams/{country}/{id}). */
+export interface TeamSeason {
+  league: string
+  leagueName: string
+  season: number
+  matchdayCount: number
+  isComplete: boolean
+  dataIncomplete: boolean
+  teamCount: number
+  name: string
+  shortName: string | null
+  iconUrl: string | null
+  position: number
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goalsFor: number
+  goalsAgainst: number
+  goalDifference: number
+  points: number
+  form: string
+}
+
+/** The team's standing after one matchday. */
+export interface TeamMatchday {
+  league: string
+  season: number
+  matchday: number
+  position: number
+  played: number
+  points: number
+}
+
+export interface TeamGoal {
+  minute: number | null
+  /** true = scored by the team, false = conceded. */
+  scored: boolean
+}
+
+/** A match from the team's point of view. groupName without "Spieltag"
+ *  marks relegation playoffs, which don't count for the table. */
+export interface TeamMatch {
+  matchId: number
+  league: string
+  season: number
+  matchday: number
+  groupName: string
+  dateUtc: string | null
+  home: boolean
+  opponentId: number
+  opponentName: string
+  opponentShortName: string | null
+  opponentIconUrl: string | null
+  finished: boolean
+  goalsFor: number | null
+  goalsAgainst: number | null
+  location: string | null
+  viewers: number | null
+  goals: TeamGoal[]
+}
+
+export interface TeamDetail {
+  team: { teamId: number; name: string; shortName: string | null; iconUrl: string | null }
+  /** Newest first. */
+  seasons: TeamSeason[]
+  matchdays: TeamMatchday[]
+  /** Oldest first. */
+  matches: TeamMatch[]
 }
 
 export class ApiError extends Error {

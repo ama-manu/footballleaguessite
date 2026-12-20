@@ -1,0 +1,365 @@
+@use '../styles/tokens' as *;
+
+// Team page sections. Hero, breadcrumb and controls come from
+// LeaguePage.module.scss; tables follow the look of LeagueTable.
+
+.section {
+  margin-top: $space-8;
+}
+
+.sectionTitle {
+  margin-bottom: $space-3;
+  font-size: $font-size-lg;
+  font-weight: 800;
+}
+
+.sectionNote {
+  margin: (-$space-2) 0 $space-3;
+  font-size: $font-size-sm;
+  color: $c-text-muted;
+
+  .tableWrap + & {
+    margin-top: $space-2;
+  }
+}
+
+.muted {
+  color: $c-text-muted;
+  font-weight: 400;
+}
+
+.strong {
+  font-weight: 700;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+// --- stat tiles ----------------------------------------------------------------
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: $space-3;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  padding: $space-3 $space-4;
+  border-radius: $radius;
+  background: $c-surface;
+  box-shadow: $shadow;
+  min-width: 0;
+
+  // In dark mode --c-surface equals the page background and the shadow is
+  // invisible, so lift the tile with the stripe tone and a border instead.
+  @media (prefers-color-scheme: dark) {
+    background: $c-row-stripe;
+    border: 1px solid $c-border;
+  }
+}
+
+.tileLabel {
+  font-size: $font-size-xs;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: $c-text-muted;
+}
+
+.tileValue {
+  font-size: $font-size-lg;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tileUnit {
+  font-size: $font-size-sm;
+  font-weight: 600;
+  color: $c-text-muted;
+}
+
+.tileDetail {
+  font-size: $font-size-xs;
+  color: $c-text-muted;
+}
+
+// --- outcome badges (letter + colour, never colour alone) -------------------
+
+.form {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: $radius;
+  font-size: $font-size-xs;
+  font-weight: 700;
+  color: #fff;
+}
+
+.badgeW {
+  background: $c-up;
+}
+
+.badgeD {
+  background: $c-text-muted;
+}
+
+.badgeL {
+  background: $c-down;
+}
+
+.badgeNone {
+  color: $c-text-muted;
+}
+
+.result {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+// --- zones -------------------------------------------------------------------
+
+.zone {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 4px;
+  height: 1rem;
+  border-radius: 2px;
+}
+
+@each $zone, $color in $zone-colors {
+  .zone-#{$zone} {
+    background: $color;
+  }
+}
+
+// --- tables ----------------------------------------------------------------------
+
+.tableWrap {
+  overflow-x: auto;
+  background: $c-table-bg;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: $font-size-sm;
+
+  thead th {
+    padding: $space-2;
+    font-size: $font-size-xs;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: $c-text-muted;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid $c-border;
+    background: $c-row-base;
+
+    &:nth-child(odd) {
+      background: $c-row-stripe;
+    }
+
+    &:hover {
+      background: $c-row-hover;
+    }
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  tbody td,
+  tbody th {
+    padding: $space-2;
+    height: 2.75rem;
+  }
+
+  tbody th {
+    font-weight: 600;
+  }
+
+  tr.selected {
+    box-shadow: inset 4px 0 0 $c-brand;
+  }
+}
+
+.left {
+  text-align: left;
+  padding-left: $space-4 !important;
+}
+
+.num {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.teamLink {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  text-decoration: none;
+  font-weight: 600;
+
+  &:hover span {
+    text-decoration: underline;
+  }
+}
+
+.teamLogo {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  object-fit: contain;
+}
+
+.nameShort {
+  display: none;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: $c-brand;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.incomplete {
+  margin-left: 2px;
+  color: $c-warning-border;
+  font-weight: 700;
+}
+
+.showAll {
+  margin-top: $space-3;
+  padding: $space-2 $space-4;
+  border: 1px solid $c-border;
+  border-radius: $radius;
+  background: $c-surface;
+  color: $c-text;
+  font: inherit;
+  font-size: $font-size-sm;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: $c-hover;
+  }
+}
+
+.hideMobile {
+  @include below($bp-sm) {
+    display: none;
+  }
+}
+
+@include below($bp-sm) {
+  .nameLong {
+    display: none;
+  }
+
+  .nameShort {
+    display: inline;
+  }
+}
+
+// --- goals by minute -------------------------------------------------------------
+
+.legend {
+  display: flex;
+  gap: $space-6;
+  margin: 0 0 $space-3;
+  padding: 0;
+  list-style: none;
+  font-size: $font-size-xs;
+  color: $c-text-muted;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-2;
+  }
+}
+
+.minutes {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: $space-3 $space-1;
+  font-variant-numeric: tabular-nums;
+  font-size: $font-size-sm;
+}
+
+.minuteLabel {
+  width: 4rem;
+  text-align: left;
+  font-weight: 600;
+  color: $c-text-muted;
+  white-space: nowrap;
+}
+
+.barCell {
+  width: 50%;
+}
+
+.barTrack {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  height: 1.25rem;
+}
+
+.bar {
+  flex: none;
+  height: 100%;
+  max-height: 24px;
+  border-radius: 0 4px 4px 0;
+}
+
+.barValue {
+  font-weight: 600;
+}
+
+.scored {
+  background: $c-brand;
+}
+
+.conceded {
+  background: $c-text-muted;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
