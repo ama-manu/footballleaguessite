@@ -12,7 +12,7 @@ x-logging: &logging
 # NB: `<<:` merges shallowly — keep `environment` per service.
 x-backend: &backend
   build: ./backend
-  image: footballleaguessite-backend
+  image: ghcr.io/ama-manu/footballleaguessite-backend:latest
   volumes:
     # rw, NOT ro: WAL readers need write access to -shm/-wal files.
     - league-data:/data
@@ -47,6 +47,7 @@ services:
 
   web:
     build: ./web
+    image: ghcr.io/ama-manu/footballleaguessite-web:latest
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
